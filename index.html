@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星际弹球 · 自定义模式</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(145deg, #0a0f1e, #101624);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        .game-container {
+            background: #1a1f2f;
+            padding: 20px;
+            border-radius: 36px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(90, 150, 255, 0.3);
+            border: 1px solid #2d3750;
+            position: relative;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 24px;
+            box-shadow: 0 0 30px #3a5f9e55, inset 0 0 30px #0b101e;
+            background: #0b0f1a;
+            cursor: none;
+            width: 800px;
+            height: 600px;
+        }
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding: 0 12px;
+            color: #b7d0ff;
+            text-shadow: 0 0 8px #3f7fff;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        .score, .lives {
+            background: #0f1422;
+            padding: 10px 26px;
+            border-radius: 40px;
+            border: 1px solid #2d4b7a;
+            box-shadow: inset 0 2px 8px #00000055, 0 6px 12px #00000055;
+            font-size: 1.5rem;
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .score span, .lives span {
+            color: #ffd966;
+            font-size: 1.8rem;
+            min-width: 50px;
+            text-align: center;
+            text-shadow: 0 0 12px #f0b34b;
+        }
+        button {
+            background: #1e2b44;
+            border: none;
+            color: #eaf0ff;
+            font-weight: bold;
+            font-size: 1.2rem;
+            padding: 10px 32px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #0d121e, 0 10px 20px #00000080;
+            transition: all 0.08s ease;
+            letter-spacing: 1.5px;
+            border: 1px solid #3e5b8c;
+            text-transform: uppercase;
+        }
+        button:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #0d121e, 0 10px 18px #00000080;
+        }
+        button:hover {
+            background: #2e3f60;
+            color: white;
+            border-color: #6b9eff;
+            box-shadow: 0 8px 0 #0d121e, 0 0 20px #3f7fff;
+        }
+        .hint {
+            font-size: 0.9rem;
+            color: #7a8fb0;
+            display: flex;
+            gap: 20px;
+        }
+        .hint i {
+            font-style: normal;
+            background: #0d1220;
+            padding: 5px 12px;
+            border-radius: 40px;
+            border: 1px solid #2c3c5e;
+        }
+        .speed-indicator {
+            color: #ffae42;
+            font-size: 1rem;
+            background: #0d1220;
+            padding: 5px 16px;
+            border-radius: 40px;
+            border: 1px solid #ffae4266;
+            text-shadow: 0 0 8px #ffae42;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .speed-indicator span {
+            color: #ffd966;
+            font-weight: 800;
+            font-size: 1.2rem;
+        }
+
+        /* ---------- 开始弹窗 ---------- */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 10, 20, 0.85);
+            backdrop-filter: blur(8px);
+            border-radius: 36px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.25s ease;
+            pointer-events: auto;
+        }
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .modal-content {
+            background: #151d2e;
+            border: 1px solid #2e4a7a;
+            border-radius: 48px;
+            padding: 40px 50px;
+            box-shadow: 0 30px 50px #000000cc, inset 0 0 30px #2f5fbb33;
+            text-align: center;
+            color: #d9e6ff;
+            max-width: 600px;
+            width: 90%;
+            animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes modalPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-content h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px #3f9eff, 0 0 40px #3f9eff66;
+            color: #eaf0ff;
+            font-weight: 800;
+        }
+        .modal-content .sub {
+            font-size: 1.1rem;
+            color: #98b1da;
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+        }
+        .option-group {
+            margin: 28px 0 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+        }
+        .option-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 400px;
+            background: #0d1422;
+            padding: 14px 24px;
+            border-radius: 60px;
+            border: 1px solid #2a3a5a;
+            box-shadow: inset 0 2px 6px #00000055;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #c0d4ff;
+        }
+        .option-label i {
+            font-size: 1.6rem;
+            filter: drop-shadow(0 0 6px #3f9eff);
+        }
+        .toggle-switch {
+            position: relative;
+            width: 68px;
+            height: 36px;
+            background: #1e2e4a;
+            border-radius: 40px;
+            border: 1px solid #3a5580;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            box-shadow: inset 0 2px 6px #00000077;
+        }
+        .toggle-switch.active {
+            background: #2e6eff;
+            border-color: #6b9eff;
+            box-shadow: 0 0 18px #2e6effaa, inset 0 0 8px #ffffff55;
+        }
+        .toggle-knob {
+            position: absolute;
+            top: 3px;
+            left: 4px;
+            width: 28px;
+            height: 28px;
+            background: #f0f4ff;
+            border-radius: 50%;
+            transition: transform 0.2s ease, background 0.2s ease;
+            box-shadow: 0 4px 8px #00000066;
+            border: 1px solid #ffffffaa;
+        }
+        .toggle-switch.active .toggle-knob {
+            transform: translateX(32px);
+            background: #ffffff;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 20px;
+        }
+        .btn-primary {
+            background: #2e6eff;
+            border: 1px solid #8ab2ff;
+            color: white;
+            font-weight: 700;
+            font-size: 1.3rem;
+            padding: 14px 48px;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #0f2a6e, 0 10px 20px #00000080;
+            transition: all 0.08s ease;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .btn-primary:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #0f2a6e, 0 10px 18px #00000080;
+        }
+        .btn-primary:hover {
+            background: #3e7aff;
+            box-shadow: 0 8px 0 #0f2a6e, 0 0 28px #3f7fff;
+        }
+        .btn-secondary {
+            background: #1e2b44;
+            border: 1px solid #3e5b8c;
+            color: #c0d4ff;
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 14px 36px;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0d121e, 0 8px 16px #00000080;
+            transition: all 0.08s ease;
+        }
+        .btn-secondary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0d121e, 0 8px 14px #00000080;
+        }
+        .btn-secondary:hover {
+            background: #2a3e62;
+            color: white;
+            border-color: #6b9eff;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div class="info-panel">
+        <div class="score">🏆 得分 <span id="scoreDisplay">0</span></div>
+        <div class="hint">
+            <i>🖱️ 移动鼠标控制挡板</i>
+            <i>⚡ 空格/点击重开</i>
+        </div>
+        <div class="lives">❤️ 生命 <span id="livesDisplay">1</span></div>
+    </div>
+    <div style="display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 12px;">
+        <div class="speed-indicator" id="speedIndicator">⚡ 速度 <span id="speedDisplay">1.0</span>x</div>
+        <button id="restartButton">重新开始</button>
+    </div>
+
+    <!-- 开始弹窗 -->
+    <div class="modal-overlay" id="startModal">
+        <div class="modal-content">
+            <h1>星际弹球</h1>
+            <div class="sub">自定义你的挑战</div>
+            <div class="option-group">
+                <div class="option-row">
+                    <div class="option-label">
+                        <i>⚡</i> 速度递增
+                    </div>
+                    <div class="toggle-switch" id="speedToggle">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+                <div style="font-size: 0.9rem; color: #7a8fb0; margin-top: -8px;">
+                    开启后，每击碎一块砖速度提升 0.06x（上限 2.5x）
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-primary" id="startGameBtn">开始游戏</button>
+            </div>
+            <div style="margin-top: 16px; font-size: 0.9rem; color: #6b85b0;">
+                生命只有一次，小心哦！
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function(){
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreSpan = document.getElementById('scoreDisplay');
+        const livesSpan = document.getElementById('livesDisplay');
+        const speedSpan = document.getElementById('speedDisplay');
+        const speedIndicator = document.getElementById('speedIndicator');
+        const startModal = document.getElementById('startModal');
+        const speedToggle = document.getElementById('speedToggle');
+        const startGameBtn = document.getElementById('startGameBtn');
+
+        // ---------- 尺寸常量 ----------
+        const CW = 800, CH = 600;
+        const PADDLE_W = 140, PADDLE_H = 16;
+        const PADDLE_Y = 560;
+        const BALL_RADIUS = 10;
+        const BRICK_ROWS = 6;
+        const BRICK_COLS = 10;
+        const BRICK_WIDTH = 64;
+        const BRICK_HEIGHT = 24;
+        const BRICK_PADDING = 6;
+        const BRICK_OFFSET_TOP = 50;
+        const computedOffsetLeft = (CW - (BRICK_COLS * BRICK_WIDTH + (BRICK_COLS - 1) * BRICK_PADDING)) / 2;
+        const BRICK_OFFSET_LEFT_SYMM = computedOffsetLeft;
+
+        // ---------- 游戏状态 ----------
+        let score = 0;
+        let lives = 1;
+        let gameActive = false;       // 游戏是否运行
+        let gameWin = false;
+        let gameStarted = false;      // 是否已经点击开始（用于弹窗逻辑）
+        let speedIncreaseEnabled = false; // 是否开启速度递增
+
+        // 挡板
+        let paddleX = (CW - PADDLE_W) / 2;
+
+        // 速度系统
+        let speedMultiplier = 1.0;
+        const BASE_SPEED = 5.0;
+        const MAX_SPEED_MULTIPLIER = 2.5;
+        const SPEED_INCREASE_PER_HIT = 0.06;
+
+        // 球
+        let ball = {
+            x: CW/2,
+            y: CH/2,
+            vx: 0,
+            vy: 0,
+            r: BALL_RADIUS
+        };
+
+        // 鼠标移动控制挡板
+        let mouseX = CW/2;
+
+        // 砖块数组
+        let bricks = [];
+
+        // ---------- 辅助函数 ----------
+        function updateSpeedDisplay() {
+            speedSpan.textContent = speedMultiplier.toFixed(1);
+        }
+
+        // 根据当前 speedMultiplier 和给定方向设置球速
+        function setBallVelocityByAngle(angleRad, speedMul = speedMultiplier) {
+            const currentSpeed = BASE_SPEED * speedMul;
+            ball.vx = Math.sin(angleRad) * currentSpeed;
+            ball.vy = -Math.cos(angleRad) * currentSpeed;
+            if (Math.abs(ball.vy) < 1.5) {
+                ball.vy = ball.vy >= 0 ? 2.2 : -2.2;
+            }
+            if (Math.abs(ball.vx) < 1.5) {
+                ball.vx = ball.vx >= 0 ? 2.0 : -2.0;
+            }
+        }
+
+        // 重置球和挡板（不改变砖块、分数、速度倍率）
+        function resetBallAndPaddleOnly() {
+            paddleX = (CW - PADDLE_W) / 2;
+            ball.x = CW/2;
+            ball.y = PADDLE_Y - BALL_RADIUS - 2;
+            const angle = (Math.random() * 0.8 + 0.2) * Math.PI * (Math.random() > 0.5 ? 1 : -1);
+            setBallVelocityByAngle(angle, speedMultiplier);
+        }
+
+        // 重置所有砖块
+        function resetBricks() {
+            bricks = [];
+            for (let row = 0; row < BRICK_ROWS; row++) {
+                for (let col = 0; col < BRICK_COLS; col++) {
+                    bricks.push({
+                        x: BRICK_OFFSET_LEFT_SYMM + col * (BRICK_WIDTH + BRICK_PADDING),
+                        y: BRICK_OFFSET_TOP + row * (BRICK_HEIGHT + BRICK_PADDING),
+                        w: BRICK_WIDTH,
+                        h: BRICK_HEIGHT,
+                        alive: true,
+                        row: row,
+                        col: col,
+                        color: `hsl(${210 + row * 18}, 80%, 60%)`
+                    });
+                }
+            }
+        }
+
+        // 完整重置游戏状态（但不自动开始运行，需调用 startGameLoop）
+        function resetGame() {
+            score = 0;
+            lives = 1;
+            gameWin = false;
+            speedMultiplier = 1.0;
+            scoreSpan.textContent = score;
+            livesSpan.textContent = lives;
+            updateSpeedDisplay();
+            resetBricks();
+            paddleX = (CW - PADDLE_W) / 2;
+            ball.x = CW/2;
+            ball.y = PADDLE_Y - BALL_RADIUS - 2;
+            const angle = (Math.random() * 0.6 + 0.4) * Math.PI * (Math.random() > 0.5 ? 1 : -1);
+            setBallVelocityByAngle(angle, 1.0);
+        }
+
+        // 开始游戏循环（确保弹窗已关闭）
+        function startGameLoop() {
+            resetGame();            // 重置数据
+            gameActive = true;
+            gameStarted = true;
+            // 关闭弹窗
+            startModal.classList.add('hidden');
+            // 确保速度指示器可见
+            speedIndicator.style.display = 'flex';
+        }
+
+        // 当球掉落时，生命值减一，因为生命只有1，直接游戏结束
+        function handleBallLost() {
+            lives--;
+            livesSpan.textContent = lives;
+            if (lives <= 0) {
+                gameActive = false;
+                gameWin = false;
+            } else {
+                resetBallAndPaddleOnly();
+            }
+        }
+
+        // ---------- 碰撞检测与更新 ----------
+        function updateGame() {
+            if (!gameActive) return;
+
+            // 1. 挡板跟随鼠标
+            paddleX = mouseX - PADDLE_W / 2;
+            if (paddleX < 0) paddleX = 0;
+            if (paddleX > CW - PADDLE_W) paddleX = CW - PADDLE_W;
+
+            // 2. 移动球
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // 3. 边界碰撞
+            if (ball.x - ball.r < 0) {
+                ball.x = ball.r;
+                ball.vx = -ball.vx;
+            } else if (ball.x + ball.r > CW) {
+                ball.x = CW - ball.r;
+                ball.vx = -ball.vx;
+            }
+            if (ball.y - ball.r < 0) {
+                ball.y = ball.r;
+                ball.vy = -ball.vy;
+            }
+
+            // 4. 底部：掉球
+            if (ball.y + ball.r > CH) {
+                handleBallLost();
+                return;
+            }
+
+            // 5. 挡板碰撞
+            if (ball.vy > 0 &&
+                ball.y + ball.r >= PADDLE_Y &&
+                ball.y - ball.r <= PADDLE_Y + PADDLE_H &&
+                ball.x + ball.r >= paddleX &&
+                ball.x - ball.r <= paddleX + PADDLE_W) {
+
+                const hitPos = (ball.x - paddleX) / PADDLE_W;
+                const clampedHit = Math.min(1, Math.max(0, hitPos));
+                const angle = (clampedHit - 0.5) * 2 * (Math.PI / 3);
+                const currentSpeed = Math.hypot(ball.vx, ball.vy);
+                ball.vx = Math.sin(angle) * currentSpeed;
+                ball.vy = -Math.cos(angle) * currentSpeed;
+                if (ball.vy > -1.5) ball.vy = -2.5;
+                ball.y = PADDLE_Y - ball.r - 1;
+            }
+
+            // 6. 砖块碰撞
+            for (let brick of bricks) {
+                if (!brick.alive) continue;
+
+                const closestX = Math.max(brick.x, Math.min(ball.x, brick.x + brick.w));
+                const closestY = Math.max(brick.y, Math.min(ball.y, brick.y + brick.h));
+                const dx = ball.x - closestX;
+                const dy = ball.y - closestY;
+                const distSq = dx*dx + dy*dy;
+
+                if (distSq < ball.r * ball.r) {
+                    // 碰撞，消除砖块
+                    brick.alive = false;
+                    score += 10;
+                    scoreSpan.textContent = score;
+
+                    // 速度递增（如果开启）
+                    if (speedIncreaseEnabled) {
+                        speedMultiplier = Math.min(MAX_SPEED_MULTIPLIER, speedMultiplier + SPEED_INCREASE_PER_HIT);
+                        updateSpeedDisplay();
+                    }
+
+                    // 计算反弹方向
+                    let nx = ball.x - closestX;
+                    let ny = ball.y - closestY;
+                    const len = Math.hypot(nx, ny);
+                    if (len < 0.001) {
+                        ball.vx = -ball.vx;
+                        ball.vy = -ball.vy;
+                    } else {
+                        nx /= len;
+                        ny /= len;
+                        const dot = ball.vx * nx + ball.vy * ny;
+                        if (dot < 0) {
+                            ball.vx -= 2 * dot * nx;
+                            ball.vy -= 2 * dot * ny;
+                        }
+                    }
+
+                    // 位置修正
+                    ball.x = closestX + nx * (ball.r + 0.5);
+                    ball.y = closestY + ny * (ball.r + 0.5);
+
+                    // 根据新的速度倍率调整球速大小
+                    if (speedIncreaseEnabled) {
+                        const dirX = ball.vx, dirY = ball.vy;
+                        const currentMag = Math.hypot(dirX, dirY);
+                        if (currentMag > 0.01) {
+                            const targetSpeed = BASE_SPEED * speedMultiplier;
+                            ball.vx = (dirX / currentMag) * targetSpeed;
+                            ball.vy = (dirY / currentMag) * targetSpeed;
+                        }
+                    }
+
+                    // 一帧只处理一个砖块碰撞
+                    break;
+                }
+            }
+
+            // 7. 胜利检测
+            const bricksRemaining = bricks.filter(b => b.alive).length;
+            if (bricksRemaining === 0) {
+                gameActive = false;
+                gameWin = true;
+            }
+        }
+
+        // ---------- 绘制 ----------
+        function draw() {
+            ctx.clearRect(0, 0, CW, CH);
+
+            // 星空背景
+            const gradient = ctx.createLinearGradient(0, 0, 0, CH);
+            gradient.addColorStop(0, '#0b101e');
+            gradient.addColorStop(0.7, '#121b2b');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CW, CH);
+
+            // 星星
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 100; i++) {
+                if (i % 2 === 0) continue;
+                const sx = (i * 31) % CW;
+                const sy = (i * 17) % CH;
+                ctx.globalAlpha = 0.7 + Math.sin(i) * 0.2;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 1 + (i % 3), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+
+            // 画砖块
+            for (let brick of bricks) {
+                if (!brick.alive) continue;
+                ctx.shadowColor = '#3f9eff';
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = brick.color;
+                ctx.beginPath();
+                ctx.roundRect(brick.x, brick.y, brick.w, brick.h, 8);
+                ctx.fill();
+                ctx.shadowBlur = 6;
+                ctx.strokeStyle = '#ffffffcc';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffffff30';
+                ctx.beginPath();
+                ctx.roundRect(brick.x + 2, brick.y + 2, brick.w - 4, brick.h - 4, 5);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+
+            // 画挡板
+            ctx.shadowColor = '#3fa0ff';
+            ctx.shadowBlur = 22;
+            ctx.fillStyle = '#3f9eff';
+            ctx.beginPath();
+            ctx.roundRect(paddleX, PADDLE_Y, PADDLE_W, PADDLE_H, 12);
+            ctx.fill();
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = '#c0e0ff';
+            ctx.beginPath();
+            ctx.roundRect(paddleX + 4, PADDLE_Y + 2, PADDLE_W - 8, 6, 8);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // 画球
+            ctx.shadowColor = '#ffc857';
+            ctx.shadowBlur = 28;
+            ctx.fillStyle = '#ffe484';
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ball.x - 3, ball.y - 3, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // 游戏结束/胜利信息（仅当游戏不在运行且已开始过）
+            if (!gameActive && gameStarted && !startModal.classList.contains('hidden') === false) {
+                // 这里判断弹窗是否可见，如果弹窗可见就不显示结束文字，避免重叠
+                // 但通常弹窗只在开始前显示，游戏结束后弹窗不出现
+            }
+            if (!gameActive && gameStarted) {
+                ctx.font = 'bold 50px "Segoe UI", Roboto, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.shadowColor = '#000000';
+                ctx.shadowBlur = 20;
+                if (gameWin) {
+                    ctx.fillStyle = '#a5f0a5';
+                    ctx.fillText('✨ 胜利 ✨', CW/2, CH/2 - 30);
+                    ctx.font = '30px sans-serif';
+                    ctx.fillStyle = '#d4ffd4';
+                    ctx.fillText('点击"重新开始"继续', CW/2, CH/2 + 50);
+                } else {
+                    ctx.fillStyle = '#ff8a8a';
+                    ctx.fillText('💔 游戏结束', CW/2, CH/2 - 30);
+                    ctx.font = '30px sans-serif';
+                    ctx.fillStyle = '#ffbaba';
+                    ctx.fillText('点击"重新开始"再来一局', CW/2, CH/2 + 50);
+                }
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // 添加 roundRect 方法
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+                if (w < 2 * r) r = w / 2;
+                if (h < 2 * r) r = h / 2;
+                this.moveTo(x + r, y);
+                this.lineTo(x + w - r, y);
+                this.quadraticCurveTo(x + w, y, x + w, y + r);
+                this.lineTo(x + w, y + h - r);
+                this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                this.lineTo(x + r, y + h);
+                this.quadraticCurveTo(x, y + h, x, y + h - r);
+                this.lineTo(x, y + r);
+                this.quadraticCurveTo(x, y, x + r, y);
+                return this;
+            };
+        }
+
+        // ---------- 事件监听 ----------
+        function handleMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const canvasMouseX = (e.clientX - rect.left) * scaleX;
+            mouseX = Math.min(CW, Math.max(0, canvasMouseX));
+        }
+
+        function restartGame() {
+            // 如果游戏尚未开始（弹窗开着），先让弹窗关闭并开始游戏？按照常规，点击重开应该直接开始
+            // 但我们希望弹窗控制速度选项，所以重新开始时保留之前的选项，直接开始游戏
+            if (!gameStarted) {
+                // 如果还没开始，就当作点击开始
+                startGameLoop();
+            } else {
+                // 已经玩过，重置并重新开始，保持速度选项不变
+                resetGame();
+                gameActive = true;
+                gameWin = false;
+                // 确保弹窗关闭
+                startModal.classList.add('hidden');
+            }
+        }
+
+        function handleKeyDown(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                restartGame();
+            }
+        }
+
+        // 弹窗内切换开关
+        function toggleSpeedOption() {
+            speedIncreaseEnabled = !speedIncreaseEnabled;
+            if (speedIncreaseEnabled) {
+                speedToggle.classList.add('active');
+            } else {
+                speedToggle.classList.remove('active');
+            }
+        }
+
+        // 点击开始按钮
+        function onStartGameClick() {
+            // 读取开关状态
+            speedIncreaseEnabled = speedToggle.classList.contains('active');
+            // 显示/隐藏速度指示器（如果关闭速度递增，仍然显示速度倍率但固定为1.0）
+            // 我们保留速度指示器，但显示为 1.0x
+            startGameLoop();
+            // 如果速度递增关闭，确保 speedMultiplier 为 1.0（resetGame 已做）
+            if (!speedIncreaseEnabled) {
+                speedMultiplier = 1.0;
+                updateSpeedDisplay();
+            }
+        }
+
+        function initEvents() {
+            canvas.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('keydown', handleKeyDown);
+            document.getElementById('restartButton').addEventListener('click', restartGame);
+
+            // 开关点击
+            speedToggle.addEventListener('click', toggleSpeedOption);
+
+            // 开始按钮
+            startGameBtn.addEventListener('click', onStartGameClick);
+
+            // 如果点击遮罩层外部不关闭弹窗（避免误触），但可以点击关闭? 不加关闭。
+            // 阻止点击遮罩层关闭
+            startModal.addEventListener('click', (e) => {
+                if (e.target === startModal) {
+                    // 不关闭
+                }
+            });
+        }
+
+        // ---------- 游戏循环 ----------
+        function gameLoop() {
+            if (gameActive) {
+                updateGame();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 初始化：显示弹窗，游戏不运行，但绘制背景等
+        function init() {
+            resetGame();            // 初始化砖块和球的位置，但 gameActive = false
+            gameActive = false;
+            gameStarted = false;
+            // 弹窗可见
+            startModal.classList.remove('hidden');
+            // 速度指示器始终显示，但速度值为1.0
+            speedIndicator.style.display = 'flex';
+            updateSpeedDisplay();
+            initEvents();
+            gameLoop();             // 开始绘制循环，但 update 不执行
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
